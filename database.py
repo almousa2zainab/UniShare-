@@ -88,49 +88,57 @@ try:
     if cursor.fetchone()[0] == 0:
 
         equipment = [
-            (1, "Arduino Uno R3 Board", "Microcontrollers",
-             "Microcontroller board with RFID tag mounting.",
-             None, None, "Available", 11),
+            (1, "Stepper Motor", "Motors",
+             "Stepper motor for robotics projects.",
+             None, "290F6F9F", "Available", 11),
 
-            (2, "Breadboard (400 Tie Points)", "Prototyping",
-             "Prototyping breadboard with RFID side clip.",
-             None, None, "Available", 11),
+            (2, "Arduino", "Microcontrollers",
+             "Arduino microcontroller board.",
+             None, "190D829F", "Available", 11),
 
-            (3, "HC-SR04 Ultrasonic Sensor", "Sensors",
-             "Distance measurement sensor module.",
-             None, None, "Available", 12),
+            (3, "Ultrasonic Sensor", "Sensors",
+             "Ultrasonic distance measurement sensor.",
+             None, "29F47C9F", "Available", 12),
 
-            (4, "DHT11 Temperature Sensor", "Sensors",
-             "Temperature and humidity sensor module.",
-             None, None, "Borrowed", 12),
+            (4, "Smell Sensor", "Sensors",
+             "Gas and smell detection sensor.",
+             None, "474AC22E", "Borrowed", 12),
 
-            (5, "SG90 Micro Servo Motor", "Motors",
-             "Lightweight servo motor on plastic arm.",
-             None, None, "Available", 13),
+            (5, "Alzheimer's Disease Research",
+             "Candidate printed research papers",
+             """Advanced interpretable diagnosis of Alzheimer's disease
+using SECNN-RF framework with explainable AI.
+Authors: Nabil M. AbdelAziz, Wael Said,
+Mohamed M. AbdelHafeez, Asmaa H. Ali.
+Year: 2024. Journal: Frontiers in Artificial Intelligence.
+Length: 20 pages.
+DOI: 10.3389/frai.2024.1456069.
+License: CC BY.""",
+             "2024", "191E969F", "Available", 11),
 
-            (6, "PR001", "Candidate printed research papers",
-             "Explainable AI framework for Alzheimer's disease diagnosis.",
-             "2024", None, "Available", 11),
+            (6, "Crop Row Detection Research",
+             "Candidate printed research papers",
+             """Real-time crop row detection using computer vision
+in agricultural robots.
+Authors: Md. Nazmuzzaman Khan, Adibuzzaman Rahi,
+Veera P. Rajendran, Mohammad Al Hasan, Sohel Anwar.
+Year: 2024. Journal: Frontiers in Artificial Intelligence.
+Length: 15 pages.
+DOI: 10.3389/frai.2024.1435686.
+License: CC BY.""",
+             "2024", "9001B926", "Borrowed", 11),
 
-            (7, "PR002", "Candidate printed research papers",
-             "Real-time crop row detection in agricultural robotics.",
-             "2024", None, "Available", 11),
-
-            (8, "PR003", "Candidate printed research papers",
-             "Abstractive LSTM for automatic text summarization.",
-             "2024", None, "Available", 12),
-
-            (9, "GP001", "Printed AI / CS graduation reports",
-             "Supervised and unsupervised models for disease extraction.",
-             "2024", None, "Available", 11),
-
-            (10, "GP002", "Printed AI / CS graduation reports",
-             "Ground-truth neural cavity using IMU on bicycles.",
-             "2024", None, "Available", 12),
-
-            (11, "GP003", "Printed AI / CS graduation reports",
-             "Generative AI study on academic performance.",
-             "2024", None, "Available", 13)
+            (7, "Disease Detection Project",
+             "Printed AI / CS graduation reports",
+             """Comparing Supervised and Unsupervised Models
+for Disease Detection.
+Author: Vivan Biju.
+Year: 2024. University of Twente.
+Length: 9 pages.
+Bachelor research paper, Computer Science BSc.
+Compares supervised neural networks and unsupervised
+autoencoders for identifying conditions from medical images.""",
+             "2024", "F4BA0A01", "Borrowed", 12)
         ]
 
         cursor.executemany("""
@@ -161,6 +169,82 @@ try:
         """, borrowings)
 
 
+    # UPDATE EXISTING EQUIPMENT DATA
+
+    updated_equipment = [
+        (1, "Stepper Motor", "Motors",
+         "Stepper motor for robotics projects.",
+         None, "290F6F9F"),
+
+        (2, "Arduino", "Microcontrollers",
+         "Arduino microcontroller board.",
+         None, "190D829F"),
+
+        (3, "Ultrasonic Sensor", "Sensors",
+         "Ultrasonic distance measurement sensor.",
+         None, "29F47C9F"),
+
+        (4, "Smell Sensor", "Sensors",
+         "Gas and smell detection sensor.",
+         None, "474AC22E"),
+
+        (5, "Alzheimer's Disease Research",
+         "Candidate printed research papers",
+         "Advanced interpretable diagnosis of Alzheimer's disease. "
+         "Authors: Nabil M. AbdelAziz, Wael Said, "
+         "Mohamed M. AbdelHafeez, Asmaa H. Ali. "
+         "Year: 2024. Length: 20 pages. "
+         "DOI: 10.3389/frai.2024.1456069.",
+         "2024", "191E969F"),
+
+        (6, "Crop Row Detection Research",
+         "Candidate printed research papers",
+         "Real-time crop row detection using computer vision "
+         "in agricultural robots. "
+         "Authors: Md. Nazmuzzaman Khan, Adibuzzaman Rahi, "
+         "Veera P. Rajendran, Mohammad Al Hasan, Sohel Anwar. "
+         "Year: 2024. Length: 15 pages. "
+         "DOI: 10.3389/frai.2024.1435686.",
+         "2024", "9001B926"),
+
+        (7, "Disease Detection Project",
+         "Printed AI / CS graduation reports",
+         "Comparing Supervised and Unsupervised Models "
+         "for Disease Detection. Author: Vivan Biju. "
+         "Year: 2024. University of Twente. Length: 9 pages.",
+         "2024", "F4BA0A01")
+    ]
+
+    for item in updated_equipment:
+        cursor.execute("""
+            UPDATE Equipment
+            SET EquipmentName = ?,
+                Category = ?,
+                Description = ?,
+                AcademicYear = ?,
+                EquipmentRFID = ?
+            WHERE EquipmentID = ?
+        """, (
+            item[1], item[2], item[3],
+            item[4], item[5], item[0]
+        ))
+
+    # Check before deleting extra equipment
+
+    cursor.execute("""
+        SELECT COUNT(*)
+        FROM BorrowingRecord
+        WHERE EquipmentID NOT IN (1,2,3,4,5,6,7)
+    """)
+
+    if cursor.fetchone()[0] > 0:
+        raise Exception("Cannot delete equipment with borrowing records")
+
+    cursor.execute("""
+        DELETE FROM Equipment
+        WHERE EquipmentID NOT IN (1,2,3,4,5,6,7)
+    """)
+    
     # FIX EXISTING EQUIPMENT STATUSES
 
     cursor.execute("""
