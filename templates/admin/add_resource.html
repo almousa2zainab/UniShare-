@@ -69,10 +69,29 @@
             <input type="text" id="academic_year" name="academic_year">
         </div>
 
+        
         <div class="form-group">
             <label for="rfid">RFID Tag</label>
-            <input type="text" id="rfid" name="rfid">
+
+            <div class="rfid-input-group">
+                <input
+                    type="text"
+                    id="rfid"
+                    name="rfid"
+                    placeholder="Enter or scan RFID UID"
+                >
+
+                <button
+                    type="button"
+                    class="scan-rfid-btn"
+                    onclick="scanRFID()">
+                    Scan RFID
+                </button>
+            </div>
+
+            <small>Enter the UID manually or scan the RFID card.</small>
         </div>
+
 
         <div class="form-actions">
             <a href="{{ url_for('admin_resources') }}" class="cancel-btn">
@@ -88,5 +107,37 @@
 
 </section>
 </main>
+
+<script>
+async function scanRFID() {
+    const button = document.querySelector(".scan-rfid-btn");
+    const rfidInput = document.getElementById("rfid");
+
+    button.disabled = true;
+    button.textContent = "Scanning...";
+
+    try {
+        const response = await fetch("/resources/scan-rfid", {
+            method: "POST"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "RFID scan failed.");
+        }
+
+        rfidInput.value = result.rfid;
+        button.textContent = "Scanned Successfully";
+
+    } catch (error) {
+        alert(error.message);
+        button.textContent = "Scan RFID";
+
+    } finally {
+        button.disabled = false;
+    }
+}
+</script>
 </body>
 </html>

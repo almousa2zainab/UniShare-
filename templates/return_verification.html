@@ -237,10 +237,14 @@
                     to confirm its return.
                 </p>
 
-                <div class="waiting">
-                    <span class="spinner"></span>
-                    Waiting for RFID verification...
+                <div class="waiting" id="rfid-status">
+                    Ready to scan the equipment RFID tag.
                 </div>
+
+                <button type="button" class="cancel-btn" id="start-return">
+                    Start RFID Verification
+                </button>
+
 
                 <!--
                 TODO: Student 7
@@ -263,5 +267,39 @@
             </section>
         </div>
     </main>
+    
+<script>
+const startButton = document.getElementById("start-return");
+const rfidStatus = document.getElementById("rfid-status");
+
+startButton.addEventListener("click", async function () {
+
+    startButton.disabled = true;
+    startButton.textContent = "Scanning...";
+    rfidStatus.textContent =
+        "Waiting for RFID card. Please scan the equipment tag...";
+
+    try {
+        const response = await fetch(
+            "{{ url_for('verify_return_rfid', record_id=record['RecordID']) }}",
+            { method: "POST" }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "RFID verification failed.");
+        }
+
+        rfidStatus.textContent = result.message;
+        startButton.textContent = "Return Completed";
+
+    } catch (error) {
+        rfidStatus.textContent = error.message;
+        startButton.disabled = false;
+        startButton.textContent = "Retry RFID Verification";
+    }
+});
+</script>
 </body>
 </html>

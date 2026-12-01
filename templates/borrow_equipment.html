@@ -174,60 +174,75 @@
 
 
 <script>
-  const startButton = document.getElementById("start-borrow");
-  const returnDate = document.getElementById("return-date");
-  const rfidStatus = document.getElementById("rfid-status");
+const startButton = document.getElementById("start-borrow");
+const returnDate = document.getElementById("return-date");
+const rfidStatus = document.getElementById("rfid-status");
 
-  startButton.addEventListener("click", async function () {
+startButton.addEventListener("click", async function () {
 
     if (!returnDate.value || !returnDate.checkValidity()) {
-      returnDate.reportValidity();
-      return;
+        returnDate.reportValidity();
+        return;
     }
 
     const equipmentId = startButton.dataset.equipmentId;
 
     startButton.disabled = true;
+    startButton.textContent = "Preparing...";
     rfidStatus.textContent = "Preparing borrowing request...";
 
     try {
-      const response = await fetch("/borrow/start", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          equipment_id: Number(equipmentId),
-          expected_return_date: returnDate.value
-        })
-      });
+        // Step 1: Prepare the borrowing request.
+        const startResponse = await fetch("/borrow/start", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                equipment_id: Number(equipmentId),
+                expected_return_date: returnDate.value
+            })
+        });
 
-      const responseText = await response.text();
-      console.log("Borrow response status:", response.status);
-      console.log("Borrow response body:", responseText);
+        const startResult = await startResponse.json();
 
-      const result = JSON.parse(responseText);
+        if (!startResponse.ok || !startResult.success) {
+            throw new Error(
+                startResult.message || "Could not start borrowing."
+            );
+        }
 
-      if (response.ok && result.success) {
+        // Step 2: Start the trusted RFID scan.
+        startButton.textContent = "Scanning...";
         rfidStatus.textContent =
-          "Request ready. Waiting for RFID scan...";
+            "Waiting for RFID card. Please scan the equipment tag...";
 
-        startButton.textContent = "Waiting for RFID";
         returnDate.disabled = true;
 
-      } else {
-        rfidStatus.textContent =
-          result.message || "Could not start borrowing.";
-        startButton.disabled = false;
-      }
+        const rfidResponse = await fetch("/borrow/verify-rfid", {
+            method: "POST"
+        });
+
+        const rfidResult = await rfidResponse.json();
+
+        if (!rfidResponse.ok || !rfidResult.success) {
+            throw new Error(
+                rfidResult.message || "RFID verification failed."
+            );
+        }
+
+        // Step 3: Borrowing completed successfully.
+        rfidStatus.textContent = rfidResult.message;
+        startButton.textContent = "Borrowing Completed";
 
     } catch (error) {
-      rfidStatus.textContent =
-        "Connection error. Please try again.";
-      startButton.disabled = false;
-    }
+        rfidStatus.textContent = error.message;
 
-  });
+        startButton.disabled = false;
+        startButton.textContent = "Retry RFID Verification";
+    }
+    
+});
 </script>
 
 </body>
