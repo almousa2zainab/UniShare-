@@ -110,6 +110,32 @@
       flex-direction: column;
     }
   }
+  .project-needs {
+    margin-top: 18px;
+    padding: 15px;
+    background: #F7F8FC;
+    border-radius: 12px;
+}
+
+.project-needs h4 {
+    margin: 0 0 12px;
+    color: #14285A;
+}
+
+.need-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid #E5E7EF;
+    font-size: 13px;
+}
+
+.not-available {
+    color: #858BA0;
+    font-size: 12px;
+}
 </style>
 
 </head>
@@ -225,6 +251,26 @@
           <span class="status {{ r.Status }}">{{ r.Status }}</span>
         </div>
         <h3>{{ r.Description }}</h3>
+        {% if r.EquipmentName == 'GP002' %}
+<div class="project-needs">
+    <h4>What You Will Need</h4>
+
+    {% for tool in project_needs %}
+    <div class="need-item">
+        <span>{{ tool.name }}</span>
+
+        {% if tool.status == 'Available' and tool.equipment_id %}
+            <a href="{{ url_for('borrow_page', equipment_id=tool.equipment_id) }}"
+               class="btn small">
+                Go to Borrow
+            </a>
+        {% else %}
+            <span class="not-available">Not Available</span>
+        {% endif %}
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
         <div class="meta"><span class="year">{{ r.Category }}{% if r.AcademicYear %} &middot; {{ r.AcademicYear }}{% endif %}</span></div>
         <div class="item-foot">
           {% if r.Status == 'Available' %}

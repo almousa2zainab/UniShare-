@@ -5,6 +5,7 @@ from flask import Flask, render_template, request, redirect, url_for, session, a
 from markupsafe import escape
 from datetime import datetime, timedelta
 from borrowing import borrow_equipment, return_equipment
+from rfid_reader import read_rfid
 
 app = Flask(__name__)
 app.secret_key = "change-this-to-any-random-text"
@@ -145,7 +146,30 @@ def student_home():
         "report": sum(1 for i in items if i["type"] == "report"),
     }
     categories = sorted({i["Category"] for i in items})
+    # Required tools for GP002 only
+    required_tools = [
+        "Arduino",
+        "IMU Sensor",
+        "Breadboard",
+        "Jumper Wires"
+    ]
 
+    project_needs = []
+
+    for tool_name in required_tools:
+        matching_tool = next(
+            (
+                item for item in items
+                if tool_name.lower() in item["EquipmentName"].strip().lower()
+            ),
+            None
+        )
+
+        project_needs.append({
+            "name": tool_name,
+            "equipment_id": matching_tool["EquipmentID"] if matching_tool else None,
+            "status": matching_tool["Status"] if matching_tool else "Not Available"
+        })
     # Get borrowing records for the logged-in student
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
@@ -178,6 +202,7 @@ def student_home():
         items=items,
         counts=counts,
         categories=categories,
+        project_needs=project_needs,
         borrowings=borrowings,
     )
 
@@ -1015,6 +1040,46 @@ def complete_borrow_after_rfid(scanned_rfid):
 
     return success, message
 
+
+@app.route("/borrow/verify-rfid", methods=["POST"])
+def verify_borrow_rfid():
+
+    # Only students can verify borrowing requests.
+    if session.get("role") != "Student":
+        return {
+            "success": False,
+            "message": "Unauthorized."
+        }, 403
+
+    # Make sure there is a pending borrowing request.
+    if not session.get("pending_borrow"):
+        return {
+            "success": False,
+            "message": "No pending borrowing request."
+        }, 400
+
+    # Read the RFID directly from the trusted Arduino reader.
+    scanned_rfid = read_rfid(timeout=30)
+
+    if not scanned_rfid:
+        return {
+            "success": False,
+            "message": "No RFID card detected. Please try again."
+        }, 408
+
+    # Complete borrowing using the existing verification function.
+    success, message = complete_borrow_after_rfid(scanned_rfid)
+
+    if not success:
+        return {
+            "success": False,
+            "message": message
+        }, 400
+
+    return {
+        "success": True,
+        "message": message
+    }, 200
 # RETURN INTEGRATION - Student 3
 #
 # TODO: Student 3
@@ -1054,9 +1119,66 @@ def complete_return_after_rfid(record_id, scanned_rfid):
 
     return success, message
 
-# RETURN VERIFICATION PAGE - Student 3
-# TODO: Student 7 - Connect the trusted RFID reader.
-# This page does not complete the return without RFID verification.
+
+@app.route("/return/verify-rfid/<int:record_id>", methods=["POST"])
+def verify_return_rfid(record_id):
+
+    # Only Staff and Admin can confirm returns.
+    if session.get("role") not in ("Staff", "Admin"):
+        return {
+            "success": False,
+            "message": "Unauthorized."
+        }, 403
+
+    # Read the RFID directly from the trusted Arduino reader.
+    scanned_rfid = read_rfid(timeout=30)
+
+    if not scanned_rfid:
+        return {
+            "success": False,
+            "message": "No RFID card detected. Please try again."
+        }, 408
+
+    # Complete return using the existing verification function.
+    success, message = complete_return_after_rfid(
+        record_id,
+        scanned_rfid
+    )
+
+    if not success:
+        return {
+            "success": False,
+            "message": message
+        }, 400
+
+    return {
+        "success": True,
+        "message": message
+    }, 200
+
+
+@app.route("/resources/scan-rfid", methods=["POST"])
+def scan_resource_rfid():
+
+    if session.get("role") not in ("Staff", "Admin"):
+        return {
+            "success": False,
+            "message": "Unauthorized."
+        }, 403
+
+    scanned_rfid = read_rfid(timeout=30)
+
+    if not scanned_rfid:
+        return {
+            "success": False,
+            "message": "No RFID card detected. Please try again."
+        }, 408
+
+    return {
+        "success": True,
+        "rfid": scanned_rfid,
+        "message": "RFID scanned successfully."
+    }, 200
 
 @app.route("/return/<int:record_id>", methods=["GET"])
 def return_verification(record_id):
