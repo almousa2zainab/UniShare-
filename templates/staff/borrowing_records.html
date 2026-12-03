@@ -95,7 +95,7 @@
                             <th>Borrowed On</th>
                             <th>Due Date</th>
                             <th>Status</th>
-                            <th>RFID Verification</th>
+                            <th>Return Verification</th>
                             <th>Actions</th>
                         </tr>
                     </thead>
@@ -112,7 +112,7 @@
                                     {{ transaction["BorrowStatus"] }}
                                 </span>
                             </td>
-                            <td>Not available</td>
+                            <td>{{ "Return completed" if transaction["BorrowStatus"] == "Returned" else "Pending return" }}</td>
                             <td>
                                {% if transaction["BorrowStatus"] == "Borrowed" %}
                                 <a href="{{ url_for('return_verification', record_id=transaction['RecordID']) }}"

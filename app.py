@@ -921,7 +921,8 @@ def borrow_page(equipment_id):
         equipment=equipment,
         name=session.get("name"),
         min_date=(today + timedelta(days=1)).isoformat(),
-        max_date=(today + timedelta(days=14)).isoformat()
+        max_date=(today + timedelta(days=14)).isoformat(),
+        borrowing_success=False
     )
 
 
@@ -991,6 +992,9 @@ def start_borrow():
             "success": False,
             "message": "Equipment is not available."
         }, 409
+
+    # Clear any previous receipt before starting a new request.
+    session.pop("completed_borrow", None)
 
     # Save pending borrowing details for RFID integration
     session["pending_borrow"] = {
@@ -1068,6 +1072,9 @@ def verify_borrow_rfid():
         }, 408
 
     # Complete borrowing using the existing verification function.
+    # Keep borrowing details before the pending request is cleared.
+    pending = session["pending_borrow"].copy()
+
     success, message = complete_borrow_after_rfid(scanned_rfid)
 
     if not success:
@@ -1076,10 +1083,88 @@ def verify_borrow_rfid():
             "message": message
         }, 400
 
+    # Save successful borrowing details for the confirmation page.
+    session["completed_borrow"] = {
+        "user_id": session["user_id"],
+        "equipment_id": pending["equipment_id"],
+        "expected_return_date": pending["expected_return_date"]
+    }
+
     return {
         "success": True,
         "message": message
     }, 200
+
+# ========== BORROWING SUCCESS PAGE (Student 3) ==========
+
+@app.route("/borrow/success")
+def borrowing_success():
+
+    if session.get("role") != "Student":
+        return redirect(url_for("login"))
+
+    completed = session.get("completed_borrow")
+
+    if not completed:
+        return redirect(url_for("student_home"))
+
+    if completed["user_id"] != session.get("user_id"):
+        return redirect(url_for("student_home"))
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+
+    try:
+        resource = conn.execute(
+            """
+            SELECT
+                e.EquipmentID,
+                e.EquipmentName,
+                e.Category,
+                br.ExpectedReturnDate
+            FROM BorrowingRecord br
+            JOIN Equipment e
+                ON br.EquipmentID = e.EquipmentID
+            WHERE br.UserID = ?
+              AND br.EquipmentID = ?
+              AND br.ExpectedReturnDate = ?
+              AND br.BorrowStatus = 'Borrowed'
+            ORDER BY br.RecordID DESC
+            LIMIT 1
+            """,
+            (
+                session["user_id"],
+                completed["equipment_id"],
+                completed["expected_return_date"]
+            )
+        ).fetchone()
+
+    finally:
+        conn.close()
+
+    if resource is None:
+        return redirect(url_for("student_home"))
+
+    if resource["Category"] == PAPER_CAT:
+        resource_type = "Research Paper"
+
+    elif resource["Category"] == REPORT_CAT:
+        resource_type = "Project"
+
+    else:
+        resource_type = "Equipment"
+
+    session.pop("completed_borrow", None)
+
+    return render_template(
+        "borrow_equipment.html",
+        name=session["name"],
+        equipment=resource,
+        resource_type=resource_type,
+        borrowing_success=True
+    )
+
+
 # RETURN INTEGRATION - Student 3
 #
 # TODO: Student 3
@@ -1196,6 +1281,7 @@ def return_verification(record_id):
                 br.RecordID,
                 br.BorrowStatus,
                 e.EquipmentName,
+                e.Category,
                 br.BorrowDate,
                 br.ExpectedReturnDate
 

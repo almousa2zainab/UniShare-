@@ -1,10 +1,12 @@
 
 <!DOCTYPE html>
+{% set resource_type = 'Research Paper' if record['Category'] == 'Candidate printed research papers' else 'Project' if record['Category'] == 'Printed AI / CS graduation reports' else 'Equipment' %}
+{% set back_url = url_for('staff_borrowing_records') if session.get('role') == 'Staff' else url_for('admin_transactions') %}
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Return Equipment | UniShare</title>
+    <title>Return {{ resource_type }} | UniShare</title>
 
     <style>
         * {
@@ -149,6 +151,8 @@
             font-weight: bold;
         }
 
+        [hidden] { display: none !important; }
+
         .cancel-btn:hover {
             background: #efecff;
         }
@@ -172,15 +176,15 @@
 <body>
     <main class="container">
 
-        <a class="back-link"
-           href="{{ url_for('staff_borrowing_records') if session.get('role') == 'Staff' else url_for('admin_transactions') }}">
-            ← Back to Borrowing Records
+        <a class="back-link" id="back-link"
+           href="{{ back_url }}">
+            ← Back to {{ 'Borrowing Records' if session.get('role') == 'Staff' else 'Transactions' }}
         </a>
 
-        <h1>Return Equipment</h1>
+        <h1>Return {{ resource_type }}</h1>
 
         <p class="subtitle">
-            Verify the equipment's RFID to complete the return process.
+            Verify the {{ resource_type | lower }}'s RFID to complete the return process.
         </p>
 
         <div class="cards">
@@ -197,7 +201,7 @@
                 </div>
 
                 <div class="detail-row">
-                    <span class="detail-label">Equipment</span>
+                    <span class="detail-label">{{ resource_type }}</span>
                     <span class="detail-value">
                         {{ record["EquipmentName"] }}
                     </span>
@@ -233,12 +237,12 @@
                 <h2>RFID Verification</h2>
 
                 <p class="rfid-description">
-                    Please scan the equipment's RFID tag
+                    Please scan the {{ resource_type | lower }}'s RFID tag
                     to confirm its return.
                 </p>
 
                 <div class="waiting" id="rfid-status">
-                    Ready to scan the equipment RFID tag.
+                    Ready to scan the {{ resource_type | lower }} RFID tag.
                 </div>
 
                 <button type="button" class="cancel-btn" id="start-return">
@@ -246,21 +250,10 @@
                 </button>
 
 
-                <!--
-                TODO: Student 7
-                Connect the trusted physical RFID reader.
 
-                RFID must NOT be entered manually
-                through the browser.
 
-                This page must not update the borrowing
-                status until RFID verification succeeds.
-
-                The spinner is visual only.
-                -->
-
-                <a class="cancel-btn"
-                   href="{{ url_for('staff_borrowing_records') if session.get('role') == 'Staff' else url_for('admin_transactions') }}">
+                <a class="cancel-btn" id="cancel-return"
+                   href="{{ back_url }}">
                     Cancel
                 </a>
 
@@ -271,13 +264,17 @@
 <script>
 const startButton = document.getElementById("start-return");
 const rfidStatus = document.getElementById("rfid-status");
+const backLink = document.getElementById("back-link");
+const cancelLink = document.getElementById("cancel-return");
 
 startButton.addEventListener("click", async function () {
 
     startButton.disabled = true;
+    backLink.hidden = true;
+    cancelLink.hidden = true;
     startButton.textContent = "Scanning...";
     rfidStatus.textContent =
-        "Waiting for RFID card. Please scan the equipment tag...";
+        "Waiting for RFID card. Please scan the {{ resource_type | lower }} tag...";
 
     try {
         const response = await fetch(
@@ -291,12 +288,13 @@ startButton.addEventListener("click", async function () {
             throw new Error(result.message || "RFID verification failed.");
         }
 
-        rfidStatus.textContent = result.message;
-        startButton.textContent = "Return Completed";
+        window.location.replace({{ back_url | tojson }});
 
     } catch (error) {
         rfidStatus.textContent = error.message;
         startButton.disabled = false;
+        backLink.hidden = false;
+        cancelLink.hidden = false;
         startButton.textContent = "Retry RFID Verification";
     }
 });

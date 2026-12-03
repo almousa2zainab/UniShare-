@@ -1,75 +1,271 @@
 
 <!DOCTYPE html>
+{% if resource_type is defined %}
+    {# Resource type supplied by the success route. #}
+{% elif equipment.Category == 'Candidate printed research papers' %}
+    {% set resource_type = 'Research Paper' %}
+{% elif equipment.Category == 'Printed AI / CS graduation reports' %}
+    {% set resource_type = 'Project' %}
+{% else %}
+    {% set resource_type = 'Equipment' %}
+{% endif %}
+
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Borrow Equipment - UniShare</title>
+  <title>
+    {% if borrowing_success %}
+        Borrowing Completed
+    {% else %}
+        Borrow {{ resource_type }}
+    {% endif %}
+    - UniShare
+</title>
 
   <link rel="stylesheet"
         href="{{ url_for('static', filename='student.css') }}">
 
   <style>
     .borrow-container {
-      max-width: 850px;
-      margin: 45px auto;
-      padding: 0 20px;
+        max-width: 850px;
+        margin: 45px auto;
+        padding: 0 20px;
     }
 
     .borrow-card {
-      background: white;
-      padding: 28px;
-      border-radius: 14px;
-      margin: 20px 0;
-      box-shadow: 0 3px 15px rgba(0,0,0,0.06);
+        background: white;
+        padding: 28px;
+        border-radius: 14px;
+        margin: 20px 0;
+        box-shadow: 0 3px 15px rgba(0,0,0,0.06);
     }
 
     .borrow-card h2 {
-      color: #5742BB;
-      margin-top: 0;
+        color: #5742BB;
+        margin-top: 0;
     }
 
     .detail {
-      margin: 14px 0;
-      color: #202D42;
+        margin: 14px 0;
+        color: #202D42;
     }
 
     .detail strong {
-      margin-right: 10px;
+        margin-right: 10px;
     }
 
     .date-input {
-      width: 100%;
-      padding: 12px;
-      margin: 12px 0;
-      border: 1px solid #DDD9EF;
-      border-radius: 8px;
-      box-sizing: border-box;
+        width: 100%;
+        padding: 12px;
+        margin: 12px 0;
+        border: 1px solid #DDD9EF;
+        border-radius: 8px;
+        box-sizing: border-box;
     }
 
     .rfid-box {
-      background: #ECEBFF;
-      text-align: center;
-      padding: 30px;
-      border-radius: 12px;
-      margin-top: 20px;
-      color: #5742BB;
+        background: #ECEBFF;
+        text-align: center;
+        padding: 30px;
+        border-radius: 12px;
+        margin-top: 20px;
+        color: #5742BB;
     }
 
     .confirm-btn {
-      background: #5742BB;
-      color: white;
-      border: none;
-      padding: 13px 25px;
-      border-radius: 8px;
-      width: 100%;
-      margin-top: 20px;
-      cursor: pointer;
+        background: #5742BB;
+        color: white;
+        border: none;
+        padding: 13px 25px;
+        border-radius: 8px;
+        width: 100%;
+        margin-top: 20px;
+        cursor: pointer;
     }
 
     .confirm-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    /* RFID verification success design */
+    .rfid-box.success {
+        background: #E8F5EC;
+        border: 1px solid #79B98B;
+        color: #176B32;
+    }
+
+    .rfid-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 65px;
+        height: 65px;
+        margin: 0 auto 15px;
+        background: #2E9145;
+        color: white;
+        border-radius: 50%;
+        font-size: 36px;
+        font-weight: bold;
+    }
+
+    .rfid-details {
+        color: #435268;
+        margin-top: 15px;
+    }
+
+    .rfid-details p {
+        margin: 5px 0;
+    }
+
+    .borrow-actions {
+        display: flex;
+        flex-direction: row;
+        direction: ltr;
+        gap: 15px;
+        margin-top: 20px;
+    }
+
+    .borrow-actions .back-btn {
+        order: 1;
+        flex: 1;
+        width: 0;
+    }
+
+    .borrow-actions .confirm-btn {
+        order: 2;
+        flex: 1;
+        width: 0;
+    }
+
+    .borrow-actions .confirm-btn {
+        flex: 1;
+        margin: 0;
+        font: inherit;
+        font-weight: 600;
+    }
+
+    .back-btn {
+        flex: 1;
+        background: white;
+        color: #5742BB;
+        border: 2px solid #5742BB;
+        border-radius: 8px;
+        padding: 13px 25px;
+        text-align: center;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .confirm-btn:not(:disabled):hover {
+        background: #45339D;
+    }
+
+    .rfid-box.error {
+        background: #FDECEC;
+        border: 1px solid #E8A0A0;
+        color: #B42318;
+    }
+
+    [hidden] {
+        display: none !important;
+    }
+
+    /* Borrowing completion page */
+    .completion-card {
+        max-width: 650px;
+        margin: 55px auto;
+        padding: 40px 30px;
+        background: white;
+        border-radius: 24px;
+        text-align: center;
+        box-shadow: 0 10px 35px rgba(87, 66, 187, 0.10);
+    }
+
+    .completion-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 100px;
+        height: 100px;
+        margin: 20px auto 30px;
+        background: #2E9145;
+        color: white;
+        border-radius: 50%;
+        font-size: 55px;
+        box-shadow: 0 0 0 12px #E3F4E8,
+        0 0 0 24px #F2FAF4;
+    }
+
+    .completion-card h1 {
+        color: #5742BB;
+        margin-top: 35px;
+        font-size: 30px;
+    }
+
+    .completion-message {
+        color: #6B7280;
+        margin-bottom: 25px;
+    }
+
+    .completion-details {
+        background: #F3EFFC;
+        border: 1px solid #E4DDF5;
+        border-radius: 14px;
+        padding: 20px;
+        text-align: left;
+        color: #202D42;
+    }
+
+    .completion-details p {
+        margin: 12px 0;
+        overflow-wrap: anywhere;
+    }
+
+    .redirect-message {
+        margin-top: 30px;
+        color: #6B7280;
+        font-size: 14px;
+    }
+
+    .progress-track {
+        width: 100%;
+        height: 8px;
+        background: #E4DFF4;
+        border-radius: 20px;
+        overflow: hidden;
+        margin: 15px 0 25px;
+    }
+
+    .progress-fill {
+        width: 0;
+        height: 100%;
+        background: #5742BB;
+        border-radius: 20px;
+        animation: redirect-progress 5s linear forwards;
+    }
+
+    @keyframes redirect-progress {
+        from { width: 0; }
+        to { width: 100%; }
+    }
+
+    .home-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        background: #5742BB;
+        color: white;
+        padding: 14px 30px;
+        border-radius: 10px;
+        text-decoration: none;
+        font-weight: 600;
+    }
+
+    .home-btn:hover {
+        background: #45339D;
     }
   </style>
 </head>
@@ -82,22 +278,91 @@
          alt="UniShare">
 
     <nav class="tabs">
-      <a href="{{ url_for('student_home') }}">
-        Back to Resources
-      </a>
+      {% if not borrowing_success %}
+        <a href="{{ url_for('student_home') }}">Back to Resources</a>
+      {% endif %}
     </nav>
 
     <div class="user">{{ name }}</div>
   </div>
 </header>
 
+{% if borrowing_success %}
+
 <main class="borrow-container">
 
-  <h1>Borrow Equipment</h1>
-  <p>Review the equipment details before borrowing.</p>
+    <div class="completion-card">
+
+        <div class="completion-icon">
+            &#10003;
+        </div>
+
+        <h1>Borrowing Completed!</h1>
+
+        <p class="completion-message">
+            The {{ resource_type | lower }}
+            has been borrowed successfully.
+        </p>
+
+        <div class="completion-details">
+
+            <p>
+                <strong>{{ resource_type }}:</strong>
+                {{ equipment.EquipmentName }}
+            </p>
+
+            <p>
+                <strong>{{ resource_type }} ID:</strong>
+                {{ equipment.EquipmentID }}
+            </p>
+
+            <p>
+                <strong>Expected Return Date:</strong>
+                {{ equipment.ExpectedReturnDate }}
+            </p>
+
+        </div>
+
+        <p class="redirect-message" aria-live="polite">
+            You will be redirected to the home page in
+            <strong id="countdown">5</strong> seconds...
+        </p>
+
+        <div class="progress-track">
+            <div class="progress-fill"></div>
+        </div>
+
+        <a href="{{ url_for('student_home') }}"
+           class="home-btn">
+
+            <svg width="20" height="20"
+                 viewBox="0 0 24 24"
+                 fill="none"
+                 stroke="currentColor"
+                 stroke-width="2"
+                 stroke-linecap="round"
+                 stroke-linejoin="round"
+                 aria-hidden="true">
+                <path d="M3 10L12 3L21 10V21H3Z"/>
+                <path d="M9 21V12H15V21"/>
+            </svg>
+
+            Back to Home Now
+        </a>
+
+    </div>
+
+</main>
+
+{% else %}
+
+<main class="borrow-container">
+
+  <h1>Borrow {{ resource_type }}</h1>
+  <p>Review the {{ resource_type | lower }} details before borrowing.</p>
 
   <div class="borrow-card">
-    <h2>Equipment Details</h2>
+    <h2>{{ resource_type }} Details</h2>
 
     <div class="detail">
       <strong>Name:</strong>
@@ -105,7 +370,7 @@
     </div>
 
     <div class="detail">
-      <strong>Equipment ID:</strong>
+      <strong>{{ resource_type }} ID:</strong>
       {{ equipment.EquipmentID }}
     </div>
 
@@ -148,25 +413,46 @@
     <h2>RFID Verification</h2>
 
     <p>
-      Scan the equipment RFID tag using the
+      Scan the {{ resource_type | lower }} RFID tag using the
       connected Arduino RFID reader.
     </p>
 
-    <div class="rfid-box">
-      <h3>Waiting for RFID Scan...</h3>
-      <p id="rfid-status">
-        No RFID tag detected yet.
-      </p>
+  <div class="rfid-box" id="rfid-box">
+
+    <div class="rfid-icon" id="rfid-icon" hidden>
+        &#10003;
     </div>
 
+    <h3 id="rfid-title">Waiting for RFID Scan...</h3>
+
+    <p id="rfid-status" aria-live="polite">
+        No RFID tag detected yet.
+    </p>
+
+    <div class="rfid-details" id="rfid-details" hidden>
+       <p>{{ resource_type }} ID: {{ equipment.EquipmentID }}</p>
+       <p>{{ resource_type }}: {{ equipment.EquipmentName }}</p>
+    </div>
+
+</div>
+
+<div class="borrow-actions">
+
+    <a href="{{ url_for('student_home') }}"
+       class="back-btn"
+       id="back-btn">
+        &larr; Back
+    </a>
+
     <button
-  type="button"
-  class="confirm-btn"
-  id="start-borrow"
-  data-equipment-id="{{ equipment.EquipmentID }}"
->
-  Start RFID Verification
-</button>
+        type="button"
+        class="confirm-btn"
+        id="start-borrow"
+        data-equipment-id="{{ equipment.EquipmentID }}">
+        Start RFID Verification
+    </button>
+
+</div>
 
   </div>
 
@@ -174,11 +460,26 @@
 
 
 <script>
+const resourceType = "{{ resource_type }}";
 const startButton = document.getElementById("start-borrow");
 const returnDate = document.getElementById("return-date");
 const rfidStatus = document.getElementById("rfid-status");
 
+const rfidBox = document.getElementById("rfid-box");
+const rfidTitle = document.getElementById("rfid-title");
+const rfidIcon = document.getElementById("rfid-icon");
+const rfidDetails = document.getElementById("rfid-details");
+const backButton = document.getElementById("back-btn");
+
+let borrowingCompleted = false;
+
 startButton.addEventListener("click", async function () {
+
+    // Navigate after successful borrowing.
+    if (borrowingCompleted) {
+      window.location.replace("{{ url_for('borrowing_success') }}");
+      return;
+   }
 
     if (!returnDate.value || !returnDate.checkValidity()) {
         returnDate.reportValidity();
@@ -187,11 +488,21 @@ startButton.addEventListener("click", async function () {
 
     const equipmentId = startButton.dataset.equipmentId;
 
-    startButton.disabled = true;
-    startButton.textContent = "Preparing...";
+    // Reset RFID verification state.
+    rfidBox.classList.remove("success", "error");
+    rfidIcon.hidden = true;
+    rfidDetails.hidden = true;
+
+    rfidTitle.textContent = "Waiting for RFID Scan...";
     rfidStatus.textContent = "Preparing borrowing request...";
 
+    startButton.disabled = true;
+    startButton.textContent = "Preparing...";
+    returnDate.disabled = true;
+    backButton.hidden = true;
+
     try {
+
         // Step 1: Prepare the borrowing request.
         const startResponse = await fetch("/borrow/start", {
             method: "POST",
@@ -212,12 +523,11 @@ startButton.addEventListener("click", async function () {
             );
         }
 
-        // Step 2: Start the trusted RFID scan.
+        // Step 2: Start trusted RFID verification.
         startButton.textContent = "Scanning...";
-        rfidStatus.textContent =
-            "Waiting for RFID card. Please scan the equipment tag...";
 
-        returnDate.disabled = true;
+        rfidStatus.textContent =
+         `Please scan the ${resourceType.toLowerCase()} RFID tag...`;
 
         const rfidResponse = await fetch("/borrow/verify-rfid", {
             method: "POST"
@@ -231,19 +541,68 @@ startButton.addEventListener("click", async function () {
             );
         }
 
-        // Step 3: Borrowing completed successfully.
-        rfidStatus.textContent = rfidResult.message;
-        startButton.textContent = "Borrowing Completed";
+        // Step 3: Display successful borrowing.
+        borrowingCompleted = true;
+
+        rfidBox.classList.add("success");
+        rfidIcon.hidden = false;
+        rfidDetails.hidden = false;
+
+        rfidTitle.textContent = "RFID Scanned Successfully";
+        rfidStatus.textContent =
+           `${resourceType} borrowed successfully.`;
+
+        startButton.disabled = false;
+        startButton.textContent = "Confirm Borrowing \u2192";
+
+        backButton.hidden = false;
 
     } catch (error) {
+
+        // Display verification failure and allow retry.
+        rfidBox.classList.add("error");
+
+        rfidTitle.textContent = "RFID Verification Failed";
         rfidStatus.textContent = error.message;
 
         startButton.disabled = false;
         startButton.textContent = "Retry RFID Verification";
+
+        returnDate.disabled = false;
+        backButton.hidden = false;
     }
-    
 });
 </script>
+
+{% endif %}
+
+{% if borrowing_success %}
+
+<script>
+    // Automatically return to the student home page.
+    let seconds = 5;
+
+    const countdown = document.getElementById("countdown");
+
+    const timer = setInterval(function () {
+
+        seconds--;
+
+        countdown.textContent = seconds;
+
+        if (seconds <= 0) {
+
+            clearInterval(timer);
+
+            window.location.replace(
+                "{{ url_for('student_home') }}"
+            );
+        }
+
+    }, 1000);
+</script>
+
+{% endif %}
 
 </body>
 </html>
