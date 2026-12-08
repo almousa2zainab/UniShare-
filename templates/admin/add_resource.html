@@ -48,7 +48,11 @@
 <section class="add-resource-section">
 
     <form method="POST" class="resource-form">
-
+        {% if error %}
+          <p role="alert" style="color: #dc2626; margin-bottom: 15px;">
+             {{ error }}
+          </p>
+        {% endif %}
         <div class="form-group">
             <label for="name">Resource Name</label>
             <input type="text" id="name" name="name" required>

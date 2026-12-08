@@ -670,6 +670,8 @@ def add_resource():
     if session.get("role") != "Admin":
         return redirect(url_for("login"))
 
+    error = None
+
     if request.method == "POST":
         name = request.form["name"].strip()
         category = request.form["category"].strip()
@@ -677,32 +679,43 @@ def add_resource():
         academic_year = request.form["academic_year"].strip()
         rfid = request.form["rfid"].strip()
 
-        conn = sqlite3.connect(DB_PATH)
+        if not name:
+            error = "Resource name is required."
 
-        conn.execute(
-            """INSERT INTO Equipment
-               (EquipmentName, Category, Description, AcademicYear,
-                EquipmentRFID, Status, UploadedBy)
-               VALUES (?, ?, ?, ?, ?, ?, ?)""",
-            (
-                name,
-                category,
-                description,
-                academic_year or None,
-                rfid or None,
-                "Available",
-                session["user_id"]
-            )
-        )
+        else:
+            conn = sqlite3.connect(DB_PATH)
 
-        conn.commit()
-        conn.close()
+            try:
+                conn.execute(
+                    """INSERT INTO Equipment
+                       (EquipmentName, Category, Description,
+                        AcademicYear, EquipmentRFID, Status, UploadedBy)
+                       VALUES (?, ?, ?, ?, ?, ?, ?)""",
+                    (
+                        name,
+                        category,
+                        description,
+                        academic_year or None,
+                        rfid or None,
+                        "Available",
+                        session["user_id"]
+                    )
+                )
 
-        return redirect(url_for("admin_resources"))
+                conn.commit()
+                return redirect(url_for("admin_resources"))
+
+            except sqlite3.IntegrityError as e:
+                conn.rollback()
+                error = friendly_db_error(e)
+
+            finally:
+                conn.close()
 
     return render_template(
         "admin/add_resource.html",
-        admin_name=session["name"]
+        admin_name=session["name"],
+        error=error
     )
 @app.route("/admin/resources/delete/<int:equipment_id>", methods=["POST"])
 def delete_resource(equipment_id):
