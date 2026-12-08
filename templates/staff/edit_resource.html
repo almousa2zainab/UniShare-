@@ -218,11 +218,35 @@
     </main>
 
 
-    <script>
-        function scanRFID() {
-            alert("RFID scanner integration is pending. It will be connected to the shared RFID service.");
-        }
-    </script>
+<script>
+async function scanRFID() {
+    const button = document.querySelector(".scan-rfid-btn");
+    const rfidInput = document.getElementById("rfid");
 
-</body>
-</html>
+    button.disabled = true;
+    button.textContent = "Scanning...";
+
+    try {
+        const response = await fetch("/resources/scan-rfid", {
+            method: "POST"
+        });
+
+        const result = await response.json();
+
+        if (!response.ok || !result.success) {
+            throw new Error(result.message || "RFID scan failed.");
+        }
+
+        rfidInput.value = result.rfid;
+
+        button.textContent = "Scanned Successfully";
+
+    } catch (error) {
+        alert(error.message);
+        button.textContent = "Scan RFID";
+
+    } finally {
+        button.disabled = false;
+    }
+}
+</script>
